@@ -1,0 +1,19 @@
+{
+  "name": "lifecycle-dcf-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "全生命周期经济账折现模拟器 (Material Design 3 / @material/web)",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=esm --minify --outfile=dist/bundle.js",
+    "test": "node tests/verify-model.mjs"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "0.4.0",
+    "@material/web": "2.5.0",
+    "chart.js": "4.4.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
