@@ -3,371 +3,187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>全生命周期经济账折现模拟器 · Material Design 3</title>
-  <meta name="description" content="基于 Material Design 3 (@material/web) 构建的剔除通胀全生命周期折现现金流模拟器（DCF / 双口径 IRR / 静动态资金回收期）" />
-
-  <!-- Official Google Fonts: Roboto, Noto Sans SC & Material Symbols Outlined -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&display=block"
-    rel="stylesheet"
-  />
+  <title>全生命周期经济账折现模拟器</title>
+  <link rel="stylesheet" href="./assets/katex/katex.min.css" />
   <link rel="stylesheet" href="./styles/app.css" />
 </head>
 <body>
-  <!-- M3 Top App Bar -->
-  <header class="top-app-bar" id="topAppBar">
-    <div class="top-app-bar-inner">
-      <div class="brand-group">
-        <div class="brand-avatar" aria-hidden="true">
-          <md-icon>monitoring</md-icon>
-        </div>
-        <div class="brand-text">
-          <h1 class="brand-title md-typescale-title-large">全生命周期经济账折现模拟器</h1>
-          <span class="brand-subtitle md-typescale-body-small">
-            实际口径 DCF（不变购买力）· 退休锁定 60 岁 · 双口径 IRR 与静动态回收期
-          </span>
-        </div>
+  <div class="page">
+    <!-- 精简顶栏 -->
+    <header class="header">
+      <h1>全生命周期经济账折现模拟器</h1>
+      <div class="header-actions">
+        <a class="ghost-btn" href="#formulaCard" id="btnJumpFormula">模型公式</a>
+        <button type="button" class="ghost-btn" id="btnReset">重置</button>
+        <button type="button" class="ghost-btn" id="btnTheme">深色</button>
       </div>
+    </header>
 
-      <div class="app-bar-actions">
-        <md-filled-tonal-button id="btnFormula" aria-label="查看模型原理与公式">
-          <md-icon slot="icon">functions</md-icon>
-          <span class="btn-text-desktop">原理与公式</span>
-        </md-filled-tonal-button>
-
-        <md-outlined-button id="btnReset" aria-label="重置为默认参数">
-          <md-icon slot="icon">restart_alt</md-icon>
-          <span class="btn-text-desktop">重置</span>
-        </md-outlined-button>
-
-        <span class="theme-menu-anchor">
-          <md-icon-button id="btnThemeMenu" aria-label="切换 Material You 主题色" title="切换动态配色主题">
-            <md-icon>palette</md-icon>
-          </md-icon-button>
-          <md-menu id="themeMenu" anchor="btnThemeMenu" anchor-corner="end-end" menu-corner="start-end"></md-menu>
-        </span>
-
-        <md-icon-button id="btnDarkToggle" toggle aria-label="切换深色/浅色主题" title="深色 / 浅色模式">
-          <md-icon>dark_mode</md-icon>
-          <md-icon slot="selected">light_mode</md-icon>
-        </md-icon-button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main M3 Two-Pane Workspace -->
-  <main class="workspace-shell">
-    <!-- Left Pane: Controls Studio -->
-    <aside class="controls-pane" aria-label="模型参数控制台">
-      <md-outlined-card>
-        <div class="card-inner">
-          <!-- Section 1: Statistical Profiles -->
-          <div class="section-header">
-            <div class="section-title-group">
-              <md-icon>groups</md-icon>
-              <h2 class="md-typescale-title-medium" style="margin:0;">1. 统计局真实画像预设</h2>
-            </div>
-            <md-assist-chip id="customChip" class="custom-chip" label="自定义微调 · 还原" hidden>
-              <md-icon slot="icon">undo</md-icon>
-            </md-assist-chip>
+    <!-- 主驾驶舱：横屏左右紧贴，竖屏顶部吸顶边调参边看图 -->
+    <section class="cockpit">
+      <!-- 图表与核心指标（竖屏时自动吸顶固定） -->
+      <div class="visual-col">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-title">全周期 IRR</div>
+            <div class="kpi-value" id="kpiIrrEnd">--</div>
+            <div class="kpi-sub" id="kpiIrr60">60岁 IRR --</div>
           </div>
-          <p class="section-caption md-typescale-body-small">
-            2025 年口径，按人口/就业比还原在职期间年均可支配收入
-          </p>
-          <md-chip-set id="profileChips" aria-label="收入画像预设"></md-chip-set>
-
-          <md-divider></md-divider>
-
-          <!-- Section 2: Opportunity Cost Benchmarks -->
-          <div class="section-header">
-            <div class="section-title-group">
-              <md-icon>account_balance</md-icon>
-              <h2 class="md-typescale-title-medium" style="margin:0;">2. 机会成本基准 r</h2>
-            </div>
+          <div class="kpi-card">
+            <div class="kpi-title">静态回收期</div>
+            <div class="kpi-value" id="kpiStaticPP">--</div>
+            <div class="kpi-sub" id="kpiStaticNote">--</div>
           </div>
-          <p class="section-caption md-typescale-body-small">
-            实际年化收益率 = 含股息全收益扣除同期通胀（紫色高亮为 A 股 / 港股近 15 年）
-          </p>
-          <md-chip-set id="benchmarkChips" aria-label="机会成本基准"></md-chip-set>
-
-          <md-divider></md-divider>
-
-          <!-- Section 3: 5 Official <md-slider> Parameter Controls -->
-          <div class="section-header">
-            <div class="section-title-group">
-              <md-icon>tune</md-icon>
-              <h2 class="md-typescale-title-medium" style="margin:0;">3. 核心参数实时微调</h2>
-            </div>
+          <div class="kpi-card">
+            <div class="kpi-title">动态回收期</div>
+            <div class="kpi-value" id="kpiDynPP">--</div>
+            <div class="kpi-sub" id="kpiDynNote">--</div>
           </div>
-
-          <div class="sliders-stack">
-            <div class="slider-field">
-              <div class="slider-field-head">
-                <label class="slider-label md-typescale-body-medium" for="sliderStudy">脱产学习期（本硕博）</label>
-                <span class="slider-value-pill md-typescale-label-medium tabular-nums" id="valStudy">25 岁（硕士）</span>
-              </div>
-              <md-slider id="sliderStudy" min="22" max="30" step="1" value="25" ticks labeled aria-label="脱产学习年限"></md-slider>
-              <div class="slider-bounds md-typescale-label-small"><span>22 岁（本科）</span><span>30 岁（博士）</span></div>
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-field-head">
-                <label class="slider-label md-typescale-body-medium" for="sliderLifespan">项目周期 / 寿命（60 岁退休）</label>
-                <span class="slider-value-pill md-typescale-label-medium tabular-nums" id="valLifespan">85 岁（退休 25 年）</span>
-              </div>
-              <md-slider id="sliderLifespan" min="80" max="90" step="1" value="85" ticks labeled aria-label="预期寿命"></md-slider>
-              <div class="slider-bounds md-typescale-label-small"><span>80 岁</span><span>90 岁</span></div>
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-field-head">
-                <label class="slider-label md-typescale-body-medium" for="sliderRate">实际折现率 / 机会成本 r</label>
-                <span class="slider-value-pill md-typescale-label-medium tabular-nums" id="valRate">1.6%</span>
-              </div>
-              <md-slider id="sliderRate" min="0" max="15" step="0.1" value="1.6" labeled aria-label="实际折现率"></md-slider>
-              <div class="slider-bounds md-typescale-label-small"><span>0.0%</span><span>15.0%</span></div>
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-field-head">
-                <label class="slider-label md-typescale-body-medium" for="sliderCost">脱产 / 退休年净支出 C</label>
-                <span class="slider-value-pill md-typescale-label-medium tabular-nums" id="valCost">3.59 万元/年</span>
-              </div>
-              <md-slider id="sliderCost" min="1" max="10" step="0.01" value="3.59" labeled aria-label="年净支出"></md-slider>
-              <div class="slider-bounds md-typescale-label-small"><span>1.00 万</span><span>10.00 万</span></div>
-            </div>
-
-            <div class="slider-field">
-              <div class="slider-field-head">
-                <label class="slider-label md-typescale-body-medium" for="sliderIncome">工作期年净流入 I</label>
-                <span class="slider-value-pill md-typescale-label-medium tabular-nums" id="valIncome">6.67 万元/年</span>
-              </div>
-              <md-slider id="sliderIncome" min="0.5" max="30" step="0.01" value="6.67" labeled aria-label="工作期年净流入"></md-slider>
-              <div class="slider-bounds md-typescale-label-small"><span>0.50 万</span><span>30.00 万</span></div>
-            </div>
+          <div class="kpi-card">
+            <div class="kpi-title" id="kpiNpvTitle">85 岁终局 NPV</div>
+            <div class="kpi-value" id="kpiNpv">--</div>
+            <div class="kpi-sub" id="kpiUndisc">不折现 --</div>
           </div>
         </div>
-      </md-outlined-card>
-    </aside>
 
-    <!-- Right Pane: KPI Cards, Verdict Banner, Interactive Chart & Cashflow Table -->
-    <section class="analytics-pane" aria-label="测算结果与可视化">
-      <!-- 4 Official <md-elevated-card> KPI Cards -->
-      <div class="kpi-grid">
-        <md-elevated-card>
-          <div class="kpi-inner">
-            <div class="kpi-head">
-              <span class="md-typescale-label-large">全周期实际 IRR</span>
-              <md-icon>percent</md-icon>
-            </div>
-            <div class="kpi-value tabular-nums" id="kpiIrrEnd">--</div>
-            <div class="kpi-sub md-typescale-body-small" id="kpiIrr60">60 岁经济寿命 IRR：--</div>
-          </div>
-        </md-elevated-card>
-
-        <md-elevated-card>
-          <div class="kpi-inner">
-            <div class="kpi-head">
-              <span class="md-typescale-label-large">静态回收期（不折现）</span>
-              <md-icon>schedule</md-icon>
-            </div>
-            <div class="kpi-value tabular-nums" id="kpiStaticPP">--</div>
-            <div class="kpi-sub md-typescale-body-small" id="kpiStaticNote">--</div>
-          </div>
-        </md-elevated-card>
-
-        <md-elevated-card>
-          <div class="kpi-inner">
-            <div class="kpi-head">
-              <span class="md-typescale-label-large">动态回收期（折现后）</span>
-              <md-icon>timelapse</md-icon>
-            </div>
-            <div class="kpi-value tabular-nums" id="kpiDynPP">--</div>
-            <div class="kpi-sub md-typescale-body-small" id="kpiDynNote">--</div>
-          </div>
-        </md-elevated-card>
-
-        <md-elevated-card>
-          <div class="kpi-inner">
-            <div class="kpi-head">
-              <span class="md-typescale-label-large" id="kpiNpvTitle">85 岁终局净现值 (NPV)</span>
-              <md-icon>savings</md-icon>
-            </div>
-            <div class="kpi-value tabular-nums" id="kpiNpv">--</div>
-            <div class="kpi-sub md-typescale-body-small" id="kpiUndisc">不折现累计净额：--</div>
-          </div>
-        </md-elevated-card>
-      </div>
-
-      <!-- Executive Verdict & Three-Stage Timeline (<md-filled-card>) -->
-      <md-filled-card>
-        <div class="verdict-card-inner">
-          <div class="verdict-top-row">
-            <div class="verdict-badge positive md-typescale-label-large" id="verdictBadge">
-              <md-icon id="verdictIcon">check_circle</md-icon>
-              <span id="verdictText">计算中…</span>
-            </div>
-            <div class="stage-pill-row md-typescale-label-medium">
-              <span class="stage-dot-label"><span class="stage-dot study"></span><span id="lblStudyYears">学习 25 年</span></span>
-              <span class="stage-dot-label"><span class="stage-dot work"></span><span id="lblWorkYears">工作 35 年（至 60 岁）</span></span>
-              <span class="stage-dot-label"><span class="stage-dot retire"></span><span id="lblRetireYears">退休 25 年</span></span>
-            </div>
-          </div>
-
-          <div class="stage-timeline-bar" role="img" aria-label="三阶段年限比例条">
-            <div class="stage-seg study" id="segStudy" style="width:29.4%"></div>
-            <div class="stage-seg work" id="segWork" style="width:41.2%"></div>
-            <div class="stage-seg retire" id="segRetire" style="width:29.4%"></div>
-          </div>
-
-          <div class="profile-desc-row md-typescale-body-small">
-            <md-icon>info</md-icon>
-            <span id="profileDesc"></span>
-          </div>
-        </div>
-      </md-filled-card>
-
-      <!-- Main Visualization & Annual Table Card (<md-outlined-card> + <md-tabs>) -->
-      <md-outlined-card>
-        <div class="viz-card-header">
-          <md-tabs id="vizTabs" class="viz-tabs" aria-label="视图切换">
-            <md-primary-tab inline-icon active>
-              <md-icon slot="icon">show_chart</md-icon>
-              累计曲线（不折现 vs NPV）
-            </md-primary-tab>
-            <md-primary-tab inline-icon>
-              <md-icon slot="icon">table_rows</md-icon>
-              年度现金流明细
-            </md-primary-tab>
-          </md-tabs>
-
-          <div class="chart-options-bar" id="chartOptionsBar">
-            <label class="switch-label md-typescale-label-medium">
-              <md-switch id="switchStages" selected icons aria-label="显示三阶段背景"></md-switch>
-              <span>阶段背景</span>
-            </label>
-            <label class="switch-label md-typescale-label-medium">
-              <md-switch id="switchMarkers" selected icons aria-label="显示回本与跌破标记"></md-switch>
-              <span>回本标记</span>
-            </label>
-          </div>
-        </div>
-        <md-divider></md-divider>
-
-        <!-- Tab 1: Interactive Chart -->
-        <div class="tab-panel" id="panelChart" role="tabpanel">
+        <div class="chart-card">
           <div class="chart-wrapper">
             <canvas id="lifecycleChart"></canvas>
           </div>
-          <div class="chart-legend-note md-typescale-body-small">
-            <span id="chartFooterSummary">60 岁退休峰值：--</span>
-            <span>虚线为 y = 0 回本基准线 · 悬停可查看逐年现值明细</span>
+        </div>
+      </div>
+
+      <!-- 紧邻图表的参数调节与预设区 -->
+      <div class="controls-col">
+        <!-- 5 个核心滑块紧贴图表 -->
+        <div class="card">
+          <div class="sliders-list">
+            <div class="slider-item">
+              <div class="slider-head">
+                <label class="slider-name" for="sliderStudy">脱产学习期</label>
+                <span class="slider-val" id="valStudy">25 岁</span>
+              </div>
+              <input type="range" id="sliderStudy" min="22" max="30" step="1" value="25" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label class="slider-name" for="sliderLifespan">预期寿命</label>
+                <span class="slider-val" id="valLifespan">85 岁</span>
+              </div>
+              <input type="range" id="sliderLifespan" min="80" max="90" step="1" value="85" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label class="slider-name" for="sliderRate">实际折现率 r</label>
+                <span class="slider-val" id="valRate">1.6%</span>
+              </div>
+              <input type="range" id="sliderRate" min="0" max="15" step="0.1" value="1.6" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label class="slider-name" for="sliderCost">年净支出 C</label>
+                <span class="slider-val" id="valCost">3.59 万/年</span>
+              </div>
+              <input type="range" id="sliderCost" min="1.00" max="10.00" step="0.01" value="3.59" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-head">
+                <label class="slider-name" for="sliderIncome">年净流入 I</label>
+                <span class="slider-val" id="valIncome">6.67 万/年</span>
+              </div>
+              <input type="range" id="sliderIncome" min="0.50" max="30.00" step="0.01" value="6.67" />
+            </div>
           </div>
         </div>
 
-        <!-- Tab 2: Annual Cashflow Table -->
-        <div class="tab-panel" id="panelTable" role="tabpanel" hidden>
-          <div class="table-toolbar">
-            <md-chip-set id="tableFilterChips" aria-label="按阶段筛选年度明细">
-              <md-filter-chip label="全部年份" data-filter="all" selected></md-filter-chip>
-              <md-filter-chip label="关键节点" data-filter="milestone"></md-filter-chip>
-              <md-filter-chip label="脱产学习期" data-filter="study"></md-filter-chip>
-              <md-filter-chip label="工作生产期" data-filter="work"></md-filter-chip>
-              <md-filter-chip label="退休期" data-filter="retire"></md-filter-chip>
-            </md-chip-set>
-
-            <md-filled-tonal-button id="btnExportCsv">
-              <md-icon slot="icon">download</md-icon>
-              导出 CSV
-            </md-filled-tonal-button>
+        <!-- 预设按钮区 -->
+        <div class="card">
+          <div class="preset-block">
+            <div class="section-label">
+              <span>收入画像</span>
+              <span class="custom-tag" id="customBadge" hidden>自定义</span>
+            </div>
+            <div class="btn-group" id="profileBtns"></div>
           </div>
 
-          <div class="table-scroll">
-            <table class="md-data-table">
-              <thead>
-                <tr class="md-typescale-label-medium">
-                  <th>年龄</th>
-                  <th>生命周期阶段</th>
-                  <th>当年净现金流 CF<sub>t</sub></th>
-                  <th>折现现值 PV<sub>t</sub></th>
-                  <th>不折现累计 U(k)</th>
-                  <th>折现累计 NPV(k)</th>
-                </tr>
-              </thead>
-              <tbody id="cashflowBody"></tbody>
-            </table>
+          <div class="preset-block">
+            <div class="section-label">
+              <span>机会成本基准 r</span>
+            </div>
+            <div class="btn-group" id="benchmarkBtns"></div>
           </div>
         </div>
-      </md-outlined-card>
+      </div>
     </section>
-  </main>
 
-  <footer class="app-footer md-typescale-body-small">
-    <span>UI 严格遵循 Material Design 3 规范，采用 Google 官方 <code>@material/web</code> v2.5.0 Web Components 与 HCT 动态色彩引擎构建。</span>
-    <span>底层实际口径 DCF / 二分法 IRR / 线性插值回收期算法保持原样。</span>
-  </footer>
+    <!-- 全部模型原理与公式（KaTeX LaTeX 渲染） -->
+    <details class="formula-card" id="formulaCard" open>
+      <summary class="formula-summary">
+        <span>核心计算原理与 LaTeX 公式（实际口径 DCF）</span>
+        <span class="formula-chevron" id="formulaToggleHint">收起 / 展开</span>
+      </summary>
 
-  <!-- Official <md-dialog> for Four-Step DCF Methodology -->
-  <md-dialog id="formulaDialog" class="formula-dialog">
-    <md-icon slot="icon">functions</md-icon>
-    <div slot="headline">实际口径全生命周期 DCF 计算原理</div>
-
-    <div slot="content" class="formula-content">
-      <div class="formula-step">
-        <h3 class="md-typescale-title-small">一、底层口径：不变价约掉通胀（费雪效应）</h3>
-        <p class="md-typescale-body-small">
-          所有金额均按当前购买力设定，隐含未来收支随通胀同步增长。由费雪方程式 1 + R = (1 + r)(1 + π)，分子与分母中的通胀因子 (1 + π)<sup>t</sup> 精确约消：
-        </p>
-        <div class="math-box">
-          PV<sub>t</sub> = CF<sub>t,名义</sub> / (1 + R)<sup>t</sup> = [ CF<sub>t,实际</sub> · (1 + π)<sup>t</sup> ] / [ (1 + r)<sup>t</sup> · (1 + π)<sup>t</sup> ] = CF<sub>t,实际</sub> / (1 + r)<sup>t</sup>
+      <div class="formula-body">
+        <div class="formula-block">
+          <h3>一、底层口径：费雪效应约掉通胀</h3>
+          <p>
+            由费雪方程式 <span class="math-inline" data-tex="1 + R = (1 + r)(1 + \pi)"></span>，不变价口径下分子分母通胀因子精确约消：
+          </p>
+          <div
+            class="math-display"
+            data-tex="PV_t = \frac{CF_{t,\text{名义}}}{(1 + R)^t} = \frac{CF_{t,\text{实际}} \cdot \cancel{(1 + \pi)^t}}{(1 + r)^t \cdot \cancel{(1 + \pi)^t}} = \frac{CF_{t,\text{实际}}}{(1 + r)^t}"
+          ></div>
         </div>
-        <p class="md-typescale-body-small">
-          数据还原：统计局“人均可支配收入”按全人口平摊，代入前乘以对应群体的人口/就业比，还原为单个劳动者在职年收入。
-        </p>
-      </div>
 
-      <div class="formula-step">
-        <h3 class="md-typescale-title-small">二、三阶段分段现金流定义</h3>
-        <p class="md-typescale-body-small">
-          设脱产学习年限 T<sub>1</sub> ∈ [22, 30]，固定退休年龄 T<sub>2</sub> = 60，寿命 N ∈ [80, 90]；脱产/退休年净支出为 C，工作期年净流入为 I：
-        </p>
-        <div class="math-box">
-          CF<sub>t</sub> = 0 (t = 0，出生起点)<br />
-          CF<sub>t</sub> = −C (1 ≤ t ≤ T<sub>1</sub>，脱产学习期)<br />
-          CF<sub>t</sub> = +I (T<sub>1</sub> &lt; t ≤ 60，工作生产期，共 60 − T<sub>1</sub> 年)<br />
-          CF<sub>t</sub> = −C (60 &lt; t ≤ N，退休期，共 N − 60 年)
+        <div class="formula-block">
+          <h3>二、三阶段分段现金流定义</h3>
+          <p>
+            设 <span class="math-inline" data-tex="T_1 \in [22, 30]"></span>、<span class="math-inline" data-tex="T_2 = 60"></span>、<span class="math-inline" data-tex="N \in [80, 90]"></span>，第 <span class="math-inline" data-tex="t"></span> 年年末净现金流为：
+          </p>
+          <div
+            class="math-display"
+            data-tex="CF_t = \begin{cases} 0, & t = 0 \\ -C, & 1 \le t \le T_1 \\ +I, & T_1 < t \le 60 \\ -C, & 60 < t \le N \end{cases}"
+          ></div>
+        </div>
+
+        <div class="formula-block">
+          <h3>三、两条累计曲线与双口径实际 IRR</h3>
+          <div
+            class="math-display"
+            data-tex="U(k) = \sum_{t=0}^{k} CF_t, \qquad NPV(k) = \sum_{t=0}^{k} \frac{CF_t}{(1 + r)^t}"
+          ></div>
+          <p>全周期（至 <span class="math-inline" data-tex="N"></span> 岁）与经济寿命（至 <span class="math-inline" data-tex="60"></span> 岁）实际 IRR 由二分法分别求解：</p>
+          <div
+            class="math-display"
+            data-tex="\sum_{t=1}^{N} \frac{CF_t}{(1 + r)^t} = 0, \qquad \sum_{t=1}^{60} \frac{CF_t}{(1 + r)^t} = 0"
+          ></div>
+        </div>
+
+        <div class="formula-block">
+          <h3>四、静/动态回收期与终局跌破二次校验</h3>
+          <p>
+            工作期首次 <span class="math-inline" data-tex="S_{t-1} < 0 \text{ 且 } S_t \ge 0"></span> 线性插值回本；若终局 <span class="math-inline" data-tex="S_N < 0"></span>，在退休期检索首次 <span class="math-inline" data-tex="S_{t-1} \ge 0 \text{ 且 } S_t < 0"></span> 得二次跌破年龄：
+          </p>
+          <div
+            class="math-display"
+            data-tex="P_{\text{回本}} = (t - 1) + \frac{|S_{t-1}|}{F_t}, \qquad P_{\text{跌破}} = (t - 1) + \frac{S_{t-1}}{|F_t|}"
+          ></div>
+        </div>
+
+        <div class="formula-block full-span">
+          <h3>判定逻辑</h3>
+          <ul>
+            <li><strong>收益率：</strong>比较全周期 <span class="math-inline" data-tex="\text{IRR}"></span> 与机会成本 <span class="math-inline" data-tex="r"></span>（等价于终局 <span class="math-inline" data-tex="NPV(N) > 0"></span> 跑赢基准）。</li>
+            <li><strong>流动性与久期：</strong>看动态回收期 <span class="math-inline" data-tex="P_{\text{回本}}"></span> 是否出现，以及退休期是否触发终局二次跌破 <span class="math-inline" data-tex="P_{\text{跌破}}"></span>。</li>
+          </ul>
         </div>
       </div>
-
-      <div class="formula-step">
-        <h3 class="md-typescale-title-small">三、双曲线、双口径 IRR、回收期与二次跌破校验</h3>
-        <ul class="formula-list md-typescale-body-small">
-          <li><strong>累计不折现 / 折现曲线：</strong> U(k) = Σ<sub>t=0..k</sub> CF<sub>t</sub>；NPV(k) = Σ<sub>t=0..k</sub> CF<sub>t</sub> / (1 + r)<sup>t</sup>。</li>
-          <li><strong>双口径实际 IRR（二分法 70 轮逼近）：</strong> 分别令 Σ<sub>t=1..N</sub> PV<sub>t</sub> = 0 与 Σ<sub>t=1..60</sub> PV<sub>t</sub> = 0，两者之差刻画退休后无放弃期权导致的收益率折损。</li>
-          <li><strong>静/动态资金回收期（线性插值）：</strong> 在工作期首次由负转非负（S<sub>t−1</sub> &lt; 0 且 S<sub>t</sub> ≥ 0）时，P<sub>回本</sub> = (t − 1) + |S<sub>t−1</sub>| / F<sub>t</sub>。</li>
-          <li><strong>中途假回本 / 终局跌破校验：</strong> 因现金流呈 负 → 正 → 负 两次变号，若曾回本但 S<sub>N</sub> &lt; 0，继续在退休期检索首次由非负跌回负值，得 P<sub>跌破</sub> = (t − 1) + S<sub>t−1</sub> / |F<sub>t</sub>|。</li>
-        </ul>
-      </div>
-
-      <div class="formula-step">
-        <h3 class="md-typescale-title-small">四、一句话判定逻辑</h3>
-        <p class="md-typescale-body-small">
-          <strong>看值不值（收益率）：</strong>比较全周期 IRR 与机会成本 r（等价于看终局 NPV(N) 正负）。<br />
-          <strong>看何时回本（流动性与久期）：</strong>看动态回收期是否出现，以及 60 岁后是否触发终局跌破。
-        </p>
-      </div>
-    </div>
-
-    <div slot="actions">
-      <md-text-button id="btnCloseFormula">关闭</md-text-button>
-    </div>
-  </md-dialog>
+    </details>
+  </div>
 
   <script type="module" src="./dist/bundle.js"></script>
 </body>
